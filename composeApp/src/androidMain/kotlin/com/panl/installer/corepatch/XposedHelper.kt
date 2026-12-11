@@ -91,16 +91,33 @@ object XposedHelper {
         }
     }
 
+    fun installHook(
+        member: Executable, hooker: XposedInterface.Hooker
+    ): XposedInterface.HookHandle {
+        val owner = HookDiagnostics.currentOwner()
+        val handle = xposedModule.hook(member).intercept(object : XposedInterface.Hooker {
+            override fun intercept(chain: XposedInterface.Chain): Any? {
+                if (HookDiagnostics.invoked(owner, member)) {
+                    log("[$owner] invoked: $member")
+                }
+                return hooker.intercept(chain)
+            }
+        })
+        HookDiagnostics.registered(owner, member)
+        log("[$owner] registered: $member")
+        return handle
+    }
+
     fun hookBefore(
         member: Executable, callback: BeforeCallback
     ): XposedInterface.HookHandle {
-        return xposedModule.hook(member).intercept(CustomHooker(beforeCallback = callback))
+        return installHook(member, CustomHooker(beforeCallback = callback))
     }
 
     fun hookAfter(
         executable: Executable, callback: AfterCallback
     ): XposedInterface.HookHandle {
-        return xposedModule.hook(executable).intercept(CustomHooker(afterCallback = callback))
+        return installHook(executable, CustomHooker(afterCallback = callback))
     }
 
     fun log(message: String, throwable: Throwable? = null) {

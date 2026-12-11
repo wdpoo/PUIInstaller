@@ -5,8 +5,8 @@
     <!--
         移除 AGP 自动注入的 ${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION。
         部分机型（带「Google 版安装器」的 ROM）里 com.google.android.packageinstaller 也声明了
-        同名权限 —— 它其实是从 AOSP 安装器改包名来的，权限名还留着 com.android.packageinstaller，
-        于是我们一装就 INSTALL_FAILED_DUPLICATE_PERMISSION：Package com.android.packageinstaller
+        同名权限 —— 它其实是从 AOSP 安装器改包名来的，权限名还留着 com.miui.packageinstaller，
+        于是我们一装就 INSTALL_FAILED_DUPLICATE_PERMISSION：Package com.miui.packageinstaller
         attempting to redeclare permission …, already owned by com.google.android.packageinstaller。
         这个权限只在 ContextCompat 的 API<33 兼容路径里用到，我们 minSdk 34，跑不到，删掉没影响。
     -->
@@ -410,7 +410,7 @@
         </activity>
 
         <!-- ── AOSP 安装器组件名兼容 ────────────────────────────────────────
-             我们把自己的 APK 顶到 com.android.packageinstaller 之后，原厂安装器那套
+             我们把自己的 APK 顶到 com.miui.packageinstaller 之后，原厂安装器那套
              Activity 名字（InstallStart / install.PackageInstallerActivity / UninstallerActivity…）
              就都不存在了。ColorOS 文件管理器、部分浏览器、酷安这类 App 会**硬编码**这些组件名
              直接 startActivity，找不到 Activity 时异常被它们自己吞掉，表现就是
@@ -418,51 +418,51 @@
              这里用 activity-alias 把这些名字统统转发到我们自己的页面。
              刻意不挂 intent-filter：只影响显式调用，不参与隐式解析，不会抢默认打开方式。 -->
         <activity-alias
-            android:name="com.android.packageinstaller.InstallStart"
+            android:name="com.miui.packageinstaller.InstallStart"
             android:targetActivity=".ui.InstallActivity"
             android:exported="true" />
         <activity-alias
-            android:name="com.android.packageinstaller.PackageInstallerActivity"
+            android:name="com.miui.packageinstaller.PackageInstallerActivity"
             android:targetActivity=".ui.InstallActivity"
             android:exported="true" />
         <activity-alias
-            android:name="com.android.packageinstaller.install.InstallStart"
+            android:name="com.miui.packageinstaller.install.InstallStart"
             android:targetActivity=".ui.InstallActivity"
             android:exported="true" />
         <activity-alias
-            android:name="com.android.packageinstaller.install.PackageInstallerActivity"
+            android:name="com.miui.packageinstaller.install.PackageInstallerActivity"
             android:targetActivity=".ui.InstallActivity"
             android:exported="true" />
         <activity-alias
-            android:name="com.android.packageinstaller.install.InstallStaging"
+            android:name="com.miui.packageinstaller.install.InstallStaging"
             android:targetActivity=".ui.InstallActivity"
             android:exported="true" />
         <activity-alias
-            android:name="com.android.packageinstaller.install.InstallInstalling"
+            android:name="com.miui.packageinstaller.install.InstallInstalling"
             android:targetActivity=".ui.InstallActivity"
             android:exported="true" />
         <activity-alias
-            android:name="com.android.packageinstaller.InstallAppProgress"
+            android:name="com.miui.packageinstaller.InstallAppProgress"
             android:targetActivity=".ui.InstallActivity"
             android:exported="true" />
         <activity-alias
-            android:name="com.android.packageinstaller.UninstallerActivity"
+            android:name="com.miui.packageinstaller.UninstallerActivity"
             android:targetActivity=".ui.UninstallActivity"
             android:exported="true" />
         <activity-alias
-            android:name="com.android.packageinstaller.uninstaller.UninstallerActivity"
+            android:name="com.miui.packageinstaller.uninstaller.UninstallerActivity"
             android:targetActivity=".ui.UninstallActivity"
             android:exported="true" />
         <activity-alias
-            android:name="com.android.packageinstaller.uninstaller.UninstallUninstalling"
+            android:name="com.miui.packageinstaller.uninstaller.UninstallUninstalling"
             android:targetActivity=".ui.UninstallActivity"
             android:exported="true" />
         <activity-alias
-            android:name="com.android.packageinstaller.uninstaller.UninstallAppProgress"
+            android:name="com.miui.packageinstaller.uninstaller.UninstallAppProgress"
             android:targetActivity=".ui.UninstallActivity"
             android:exported="true" />
         <activity-alias
-            android:name="com.android.packageinstaller.uninstaller.UninstallFinished"
+            android:name="com.miui.packageinstaller.uninstaller.UninstallFinished"
             android:targetActivity=".ui.UninstallActivity"
             android:exported="true" />
 

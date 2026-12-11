@@ -15,11 +15,11 @@ import io.github.libxposed.service.XposedService
  */
 object CorePatchPrefs {
 
-    /** 是否连上了 LSPosed 服务——连上说明模块已被 LSPosed 识别并启用。 */
+    /** 服务连接状态，仅表示应用能访问 LSPosed 的配置服务。 */
     var connected by mutableStateOf(false)
         private set
 
-    /** LSPosed 报告的生效范围，包含 system 才是真的在系统框架里跑。 */
+    /** LSPosed 报告的配置作用域；包含 system 也不证明宿主已加载当前模块。 */
     var scope: List<String> by mutableStateOf(emptyList())
         private set
 
@@ -46,8 +46,8 @@ object CorePatchPrefs {
     /** 本次会话里用户改过的值，优先于快照。 */
     private val overrides = mutableMapOf<String, Boolean>()
 
-    /** 模块是否真正作用于系统框架。 */
-    val activeInSystem: Boolean get() = connected && scope.contains("system")
+    /** 配置事实，不代表 system_server 注入、Hook 注册或安装成功。 */
+    val systemScopeConfigured: Boolean get() = connected && scope.contains("system")
 
     fun bind(xposedService: XposedService, context: android.content.Context) {
         runCatching {
@@ -59,7 +59,7 @@ object CorePatchPrefs {
                 .getSharedPreferences(MIRROR_NAME, android.content.Context.MODE_PRIVATE)
             restoreMirrorIntoRemote()
             refreshState()
-        }
+        }.onFailure { unbind() }
     }
 
     /**
@@ -87,6 +87,7 @@ object CorePatchPrefs {
         service = null
         scope = emptyList()
         connected = false
+        state = emptyMap()
     }
 
     /**

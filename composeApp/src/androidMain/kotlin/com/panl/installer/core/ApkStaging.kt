@@ -99,6 +99,9 @@ object ApkStaging {
                 target.outputStream().use { output -> input.copyTo(output, 512 * 1024) }
             } ?: return StageResult.Failed(Reason.NO_PERMISSION)
             StageResult.Ok(target, copied = true)
-        }.getOrElse { StageResult.Failed(Reason.READ_ERROR) }
+        }.getOrElse { error ->
+            InstallerLog.record(context, "STAGING", "复制失败 uri=$uri target=$target", error)
+            StageResult.Failed(Reason.READ_ERROR)
+        }
     }
 }

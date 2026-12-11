@@ -2,13 +2,9 @@
 # ─────────────────────────────────────────────────────────────────────────
 # PUI 安装器 · 模块安装脚本
 #
-# 同一个 APK 有两个包名版本，谁在设备上就接管谁：
-#   com.android.packageinstaller          AOSP / 大多数 ROM 的系统安装器
-#   com.google.android.packageinstaller   Pixel / ColorOS 等带「Google 安装器」的 ROM
-#   （ColorOS 17 那份 Google 安装器其实是从 AOSP 改包名来的，组件名还叫
-#     com.android.packageinstaller.*，路径在 /my_product/non_overlay/priv-app 下）
+# 目标包名：com.miui.packageinstaller（MIUI / HyperOS）
 #
-# 接管方式 = **把 APK 挂到原安装器的位置**（不走 pm install，也不等 PMS 自己扫）：
+# 接管方式 = **把未签名 APK 挂到原安装器的位置**（不走 pm install，也不等 PMS 自己扫）：
 #   1. 标准分区（/system、/system_ext、/product、/vendor…）：
 #      APK 放进模块的 system 树，交给 magic mount / metamodule；
 #   2. 模块树覆盖不到的分区（ColorOS 的 /my_product）：
@@ -22,19 +18,15 @@
 # post-fs-data.sh / service.sh / action.sh / uninstall.sh 都靠它工作。
 # ─────────────────────────────────────────────────────────────────────────
 
-PKG_AOSP="com.android.packageinstaller"
-PKG_GOOGLE="com.google.android.packageinstaller"
+PKG_MIUI="com.miui.packageinstaller"
 STORE="/data/adb/pui_installer"
 CONF="$MODPATH/install.conf"
 
 found_any=0
 
-# APK 文件在模块 zip 里的名字（build-module.py 里对应写入）
+# APK 文件在模块 zip 里的名字
 apk_for() {
-    case "$1" in
-        "$PKG_GOOGLE") echo "GooglePackageInstaller.apk" ;;
-        *)             echo "PackageInstaller.apk" ;;
-    esac
+    echo "MiuiPackageInstaller.apk"
 }
 
 # ---- 基础检查 ----
@@ -65,27 +57,22 @@ resolve_target() {
     done
 
     if [ -z "$sys_apk" ]; then
-        case "$rpkg" in
-            "$PKG_GOOGLE")
-                dirs="/my_product/non_overlay/priv-app/GooglePackageInstaller
-/my_product/priv-app/GooglePackageInstaller
-/product/priv-app/GooglePackageInstaller
-/system/product/priv-app/GooglePackageInstaller
-/system_ext/priv-app/GooglePackageInstaller
-/system/priv-app/GooglePackageInstaller
-/odm/priv-app/GooglePackageInstaller"
-                ;;
-            *)
-                dirs="/system_ext/priv-app/PackageInstaller
+    # MIUI / HyperOS 常见安装器路径
+    dirs="/system_ext/priv-app/MiuiPackageInstaller
+/system/priv-app/MiuiPackageInstaller
+/system/system_ext/priv-app/MiuiPackageInstaller
+/product/priv-app/MiuiPackageInstaller
+/system/product/priv-app/MiuiPackageInstaller
+/vendor/priv-app/MiuiPackageInstaller
+/system_ext/priv-app/PackageInstaller
 /system/priv-app/PackageInstaller
 /system/system_ext/priv-app/PackageInstaller
 /product/priv-app/PackageInstaller
 /system/product/priv-app/PackageInstaller
 /vendor/priv-app/PackageInstaller
+/odm/priv-app/PackageInstaller
 /system_ext/priv-app/OppoPackageInstaller
 /system/priv-app/OppoPackageInstaller"
-                ;;
-        esac
         for d in $dirs; do
             [ -d "$d" ] || continue
             f=$(ls "$d"/*.apk 2>/dev/null | head -n 1)
@@ -298,11 +285,10 @@ run_install() {
     mkdir -p "$STORE" || abort "- Can't create $STORE"
     : > "$CONF"
 
-    install_one "$PKG_AOSP"
-    install_one "$PKG_GOOGLE"
+    install_one "$PKG_MIUI"
 
     if [ "$found_any" != "1" ]; then
-        abort "- Can't locate a supported system PackageInstaller (com.android / com.google)"
+        abort "- Can't locate MIUI / HyperOS PackageInstaller (com.miui.packageinstaller)"
     fi
 
     # 先 bind + 清缓存，再收拾文件；最后提示软重启

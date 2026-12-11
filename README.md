@@ -1,5 +1,15 @@
 # PUI Installer
 
+> **MIUI / HyperOS fork**：基于 [sakurakingfifth-debug/PUIInstaller](https://github.com/sakurakingfifth-debug/PUIInstaller)。当前固定包名为 `com.miui.packageinstaller`，Release 输出**未签名单 APK**，不是下文历史介绍中的双变体 testkey 签名构建。
+>
+> 修改包括：MIUI / HyperOS 独立选项卡、系统应用/持久应用安装检查适配、低 targetSdk 标志修正、sharedUser 临时策略恢复和 Hook 状态诊断。**[完整修改说明、构建方式和验证边界](docs/FORK_CHANGES.md)**。
+>
+> 以下保留原项目介绍供溯源；其中双变体、签名和模块部署章节不适用于本次交付，请以 fork 修改说明为准。目标 ROM 真机效果尚未验证。
+
+---
+
+## 原项目介绍（历史说明）
+
 我懒，所以README.md是大肥鱼写的。
 
 用 **PUI 设计系统**重写的系统安装器，替换 ColorOS 17 / Android 17 上的系统安装器
@@ -9,7 +19,7 @@
 
 | 变体 | applicationId | 用途 |
 |---|---|---|
-| 默认（aosp） | `com.android.packageinstaller` | AOSP / 大多数 ROM 的系统安装器 |
+| 默认（aosp） | `com.miui.packageinstaller` | AOSP / 大多数 ROM 的系统安装器 |
 | `-PpuiVariant=google` | `com.google.android.packageinstaller` | Pixel / ColorOS 等带「Google 安装器」的 ROM |
 
 模块会按设备上实际存在的系统安装器挑：谁在就接管谁（两个都在就都接管）。
@@ -42,7 +52,7 @@ PUIInstaller/
 
 | 包名 | 典型路径 | 签名 |
 |---|---|---|
-| `com.android.packageinstaller` | `/system_ext/priv-app/PackageInstaller/` | AOSP testkey（公开） |
+| `com.miui.packageinstaller` | `/system_ext/priv-app/PackageInstaller/` | AOSP testkey（公开） |
 | `com.google.android.packageinstaller` | ColorOS 17：`/my_product/non_overlay/priv-app/GooglePackageInstaller/` | OEM 自己重签的（ColorOS 上是 `197f667a…`） |
 
 AOSP 那份用公开测试密钥签名（`CN=Android, O=Android`，SHA-256 `a40da80a…`），
@@ -186,7 +196,7 @@ LibChecker 里点应用图标 → 用本安装器打开 → 直接进「应用�
 ./tools/build.sh
 
 # 产物（一次出两个）：
-#   out/PUIInstaller-<versionName>-<versionCode>.apk           com.android.packageinstaller
+#   out/PUIInstaller-<versionName>-<versionCode>.apk           com.miui.packageinstaller
 #   out/PUIInstaller-google-<versionName>-<versionCode>.apk    com.google.android.packageinstaller
 
 # 只出某一个变体（CI / 调试用）：
@@ -222,7 +232,7 @@ ksud module install out/PUIInstaller-3.8.73-magisk.zip
 
 安装思路是 **mount 覆盖原安装器**，不走 `pm install`：
 
-1. `customize.sh` 用 `pm path` 找 `com.android.packageinstaller` /
+1. `customize.sh` 用 `pm path` 找 `com.miui.packageinstaller` /
    `com.google.android.packageinstaller`，谁在系统分区就接管谁；
 2. 标准分区 → 放进模块的 `system` 树，交给 magic mount / metamodule；
 3. 没有 `/system` 软链的分区（ColorOS 的 `/my_product`）→ 拷到

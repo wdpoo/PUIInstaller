@@ -163,7 +163,7 @@ class LiveInstallService : Service() {
         }
         var result = outcome
         // 降级被系统拒：核心破解 hook 可能被别的模块顶掉，用 root 兜底
-        if (!result.success && result.downgradeBlocked && CorePatchPrefs.activeInSystem) {
+        if (!result.success && result.downgradeBlocked && CorePatchPrefs.systemScopeConfigured) {
             val rootOutcome = withContext(Dispatchers.IO) { InstallEngine.installAsRoot(this@LiveInstallService, file) }
             if (rootOutcome.success) result = result.copy(success = true, message = "Success")
         }

@@ -42,19 +42,8 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        // 必须与系统安装器一致：这是接管系统安装器的前提。
-        //
-        // 同一份代码出两个包名、互不影响：
-        //   默认                 → com.android.packageinstaller（AOSP / 大多数 ROM）
-        //   -PpuiVariant=google  → com.google.android.packageinstaller（Pixel / ColorOS 等
-        //                          带「Google 安装器」的 ROM，ColorOS 17 上路径是
-        //                          /my_product/non_overlay/priv-app/GooglePackageInstaller）
-        // 用属性而不是 product flavor：AGP 9 + KMP 下 flavor 会改变整个构建图，
-        // 而这里只差一个 applicationId，属性足够，且默认行为与以前完全一致。
-        applicationId = when (providers.gradleProperty("puiVariant").getOrElse("aosp").lowercase()) {
-            "google" -> "com.google.android.packageinstaller"
-            else -> "com.android.packageinstaller"
-        }
+        // MIUI / HyperOS 系统安装器包名。
+        applicationId = "com.miui.packageinstaller"
         minSdk = 34
         targetSdk = 37
         // 高于系统自带（ColorOS 17 的 Google 安装器是 37，AOSP 17.7.4 是 17700004），
@@ -82,8 +71,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            // 构建产物随后用 AOSP testkey 重新签名（见 tools/sign.sh）
-            signingConfig = signingConfigs.getByName("debug")
+            // 不配置 signingConfig：此构建产物保持未签名，交给系统分区/模块覆盖流程使用。
         }
     }
 

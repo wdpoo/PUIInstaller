@@ -4,8 +4,8 @@
 # KernelSU / APatch 里的模块卡会调这个脚本（Magisk 也有 action 按钮，
 # 但要在管理器里手动点）。安装器被禁用或没装时给出提示，而不是静默失败。
 #
-# 现在有两个包名版本，install.conf 里记着这次模块接管了哪些包，
-# 按顺序找第一个真的装着的打开。
+# 目标包名：com.miui.packageinstaller
+# 按 install.conf 找到本次接管的系统安装器并打开。
 MODDIR=${0%/*}
 CONF="$MODDIR/install.conf"
 
@@ -35,13 +35,10 @@ if [ -f "$CONF" ]; then
         fi
     done < "$CONF"
 else
-    for pkg in com.android.packageinstaller com.google.android.packageinstaller; do
-        if open_one "$pkg"; then
-            opened=1
-            echo "已打开安装器：$pkg"
-            break
-        fi
-    done
+    if open_one "com.miui.packageinstaller"; then
+        opened=1
+        echo "已打开安装器：com.miui.packageinstaller"
+    fi
 fi
 
 if [ "$opened" != "1" ]; then

@@ -132,8 +132,10 @@ object InstallEngine {
                     // INSTALL_ALLOW_TEST
                     VerificationBypass.addInstallFlag(this, 0x00000004)
                     if (Build.VERSION.SDK_INT >= 34) {
-                        // INSTALL_BYPASS_LOW_TARGET_SDK_BLOCK
-                        VerificationBypass.addInstallFlag(this, 0x00080000)
+                        // AOSP: INSTALL_BYPASS_LOW_TARGET_SDK_BLOCK = 0x01000000.
+                        // 0x00080000 is INSTALL_DISABLE_VERIFICATION, not low-target bypass.
+                        // PMS may still strip this flag for callers without the required identity.
+                        VerificationBypass.addInstallFlag(this, 0x01000000)
                     }
                 }
             }

@@ -232,15 +232,21 @@ object ApkSignatureVerifierHook : BaseHook() {
             // + " or newer for package " + apkPath
             // https://cs.android.com/android/platform/superproject/+/android-11.0.0_r48:frameworks/base/core/java/android/util/apk/ApkSignatureVerifier.java;l=460
             // public static int getMinimumSignatureSchemeVersionForTargetSdk(int targetSdk)
-            val getMinimumSignatureSchemeVersionForTargetSdkMethod =
-                apkSignatureVerifierClazz.getDeclaredMethod(
-                    "getMinimumSignatureSchemeVersionForTargetSdk", Int::class.java
-                )
-            hookBefore(getMinimumSignatureSchemeVersionForTargetSdkMethod) { callback ->
-                if (Config.isBypassVerificationEnabled()) {
-                    callback.returnAndSkip(0)
+            // HyperCeiler 的 BypassSignCheckForT：Android 11+ 对应的最小签名方案版本必须返回 1。
+            // 与上游的 V1 最低版本保持一致；实际 persistent 更新拒绝由独立 Hook 处理。
+            apkSignatureVerifierClazz.declaredMethods
+                .filter { method ->
+                    method.name == "getMinimumSignatureSchemeVersionForTargetSdk" &&
+                        method.parameterCount == 1 &&
+                        method.parameterTypes[0] == Int::class.javaPrimitiveType
                 }
-            }
+                .forEach { method ->
+                    hookBefore(method) { callback ->
+                        if (Config.isBypassVerificationEnabled()) {
+                            callback.returnAndSkip(1)
+                        }
+                    }
+                }
         }
     }
 

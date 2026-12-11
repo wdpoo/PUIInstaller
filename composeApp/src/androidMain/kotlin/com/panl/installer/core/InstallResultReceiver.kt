@@ -30,6 +30,13 @@ class InstallResultReceiver : BroadcastReceiver() {
 
         val success = status == PackageInstaller.STATUS_SUCCESS
         val message = if (success) tr("安装成功", "Installed") else friendlyError(status, rawMessage)
+        if (!success) {
+            InstallerLog.record(
+                context,
+                "INSTALL_RESULT",
+                "status=$status package=${packageName ?: "?"} raw=${rawMessage.ifBlank { "<empty>" }}"
+            )
+        }
 
         InstallEngine.Bus.outcome = InstallEngine.Outcome(
             success = success,
@@ -47,6 +54,8 @@ class InstallResultReceiver : BroadcastReceiver() {
         val code = raw.substringBefore(":").substringBefore(" ").trim()
         val known = when {
             code.contains("INSTALL_FAILED_ALREADY_EXISTS") -> tr("已存在同包名应用", "An app with the same package name already exists")
+            raw.contains("Persistent apps are not updateable", ignoreCase = true) ->
+                tr("系统禁止更新持久应用，请启用「允许更新持久应用」", "Persistent app update blocked; enable Allow persistent-app updates")
             code.contains("INSTALL_FAILED_INVALID_APK") -> tr("安装包无效或已损坏", "The APK is invalid or corrupted")
             code.contains("INSTALL_FAILED_INVALID_URI") -> tr("安装包路径无效", "Invalid APK path")
             code.contains("INSTALL_FAILED_INSUFFICIENT_STORAGE") -> tr("存储空间不足", "Not enough storage")

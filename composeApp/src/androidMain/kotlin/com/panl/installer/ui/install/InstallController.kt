@@ -695,16 +695,9 @@ class InstallController(
         }
     }
 
-    /**
-     * 系统里的签名校验是否已被破解。
-     *
-     * 两条来源：
-     *  1. 本模块（PUI 自带的核心破解）真的在 system 作用域里跑 —— [com.panl.installer.corepatch.CorePatchPrefs.activeInSystem]；
-     *  2. 装了 coderstory 的「核心破解」（com.coderstory.toolkit）—— 它同样把 PMS 的签名校验 hook 掉了，
-     *     只是我们读不到它的开关，所以「装了」就当作可能生效，先按原样装，失败了再补签。
-     */
-    private fun signatureCheckPatched(): Boolean {
-        if (com.panl.installer.corepatch.CorePatchPrefs.activeInSystem) return true
+    /** 保留原包优先的安装策略；配置/已安装模块仅是尝试依据，不是 Hook 生效证据。 */
+    private fun shouldTryOriginalSignature(): Boolean {
+        if (com.panl.installer.corepatch.CorePatchPrefs.systemScopeConfigured) return true
         return runCatching {
             activity.packageManager.getPackageInfo("com.coderstory.toolkit", 0) != null
         }.getOrDefault(false)
@@ -760,10 +753,8 @@ class InstallController(
     fun startInstall() {
         val info = (state as? InstallUiState.Ready)?.info ?: return
 
-        // 未签名 + 系统没被破解：PMS 必拒，先补个签名再往下走。
-        // 但如果核心破解已经在系统框架里生效（本模块 activeInSystem，或装了 coderstory 那套），
-        // 系统会直接放过无签名包 —— 这时**绝不能**补签：换了签名等于把后续更新全废掉。
-        if (com.panl.installer.core.ApkResigner.needsResign(info) && !signatureCheckPatched()) {
+        // 有核心破解配置时保留原包交给 PMS 尝试，避免预先改签；不据此宣称 Hook 已生效。
+        if (com.panl.installer.core.ApkResigner.needsResign(info) && !shouldTryOriginalSignature()) {
             if (resigning) return
             resigning = true
             state = InstallUiState.Preparing(null)
@@ -817,12 +808,11 @@ class InstallController(
         }
 
         // 这条签名预检是**客户端**做的，和系统里的 hook 无关。
-        // 核心破解已经接入系统框架时，校验就交给系统决定：模块里的开关状态
-        // 有可能还没同步过来（远程 prefs 是异步的），在这里拦一道就会变成
-        // 「开关全开却装不上」——用户报的就是这个。
+        // 已配置 system 作用域时不在客户端预先拦截，交给 PMS 决定；
+        // 这是安装策略，不是运行健康检查。
         if (info.relation == VersionRelation.UPDATE &&
             info.signatureMatchesInstalled == false &&
-            !CorePatchPrefs.activeInSystem
+            !CorePatchPrefs.systemScopeConfigured
         ) {
             state = InstallUiState.Failed(
                 info,
@@ -909,7 +899,7 @@ class InstallController(
             // 系统以「版本低于已安装版本」拒绝时，核心破解的 hook 可能被别的模块顶掉，
             // 用 root 直接 pm install -r -d 兜底（INSTALL_ALLOW_DOWNGRADE 最可靠）
             if (outcome != null && !outcome.success && outcome.downgradeBlocked &&
-                CorePatchPrefs.activeInSystem
+                CorePatchPrefs.systemScopeConfigured
             ) {
                 val rootOutcome = withContext(Dispatchers.IO) {
                     InstallEngine.installAsRoot(activity, info.file)
@@ -1590,7 +1580,7 @@ class InstallController(
             snapshotFlow { InstallEngine.Bus.outcome }.filterNotNull().first()
         }
         // 版本更低被系统拒时，核心破解的 hook 可能被别的模块顶掉，用 root 兜底
-        if (outcome != null && !outcome.success && outcome.downgradeBlocked && CorePatchPrefs.activeInSystem) {
+        if (outcome != null && !outcome.success && outcome.downgradeBlocked && CorePatchPrefs.systemScopeConfigured) {
             val rootOutcome = withContext(Dispatchers.IO) { InstallEngine.installAsRoot(activity, info.file) }
             if (rootOutcome.success) outcome = outcome.copy(success = true, message = "Success")
         }

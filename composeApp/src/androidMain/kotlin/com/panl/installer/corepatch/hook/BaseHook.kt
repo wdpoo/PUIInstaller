@@ -1,6 +1,7 @@
 package com.panl.installer.corepatch.hook
 
-import com.panl.installer.corepatch.XposedHelper
+import com.panl.installer.corepatch.HookDiagnostics
+import com.panl.installer.corepatch.XposedHelper.log
 
 open class BaseHook {
     open val name = "BaseHook"
@@ -11,19 +12,24 @@ open class BaseHook {
 
     }
 
-    private fun hookInternal() {
-        try {
-            hook()
-        } catch (t: Throwable) {
-            XposedHelper.log("[$name] hook failed", t)
-        }
-    }
-
     fun init() {
         if (inited) return
         inited = true
-        XposedHelper.log("[$name] init: $name")
-        hookInternal()
-        XposedHelper.log("[$name] init: $name done")
+        HookDiagnostics.begin(name)
+        var failure: Throwable? = null
+        try {
+            hook()
+        } catch (t: Throwable) {
+            failure = t
+            log("[$name] registration failed (possibly partial)", t)
+        } finally {
+            HookDiagnostics.finish(name, failure)
+        }
+        val entry = HookDiagnostics.snapshot().first { it.name == name }
+        when {
+            failure != null -> log("[$name] FAILED/PARTIAL: registered=${entry.methods.size}")
+            entry.methods.isEmpty() -> log("[$name] NO REGISTRATION: unsupported or no matching method")
+            else -> log("[$name] REGISTERED: methods=${entry.methods.size}; invocation not yet proven")
+        }
     }
 }

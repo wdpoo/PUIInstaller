@@ -93,15 +93,15 @@
 
 <div class="hint">
   模块卡片上的 ▶ 也会直接打开安装器<br>
-  两个包名谁在系统里就接管谁：com.android.packageinstaller / com.google.android.packageinstaller<br>
+  两个包名谁在系统里就接管谁：com.miui.packageinstaller / com.google.android.packageinstaller<br>
   页面由 KernelSU WebUI 提供，需要管理器支持
 </div>
 <pre id="log" hidden></pre>
 
 <script>
 (function () {
-  // 模块可能接管两套包名里的任意一套/两套，按这个顺序找第一个装着的
-  const PKGS = ['com.google.android.packageinstaller', 'com.android.packageinstaller'];
+  // MIUI / HyperOS 包名
+  const PKGS = ['com.miui.packageinstaller'];
   const MAIN_CLASS = 'com.panl.installer.ui.MainActivity';
   const ALIAS_CLASS = 'com.panl.installer.ui.LauncherAlias';
   const MOD_ID = 'PUIAOSPPackageInstall';

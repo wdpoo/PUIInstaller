@@ -11,9 +11,10 @@ import com.panl.installer.corepatch.hook.AssetManagerHook
 import com.panl.installer.corepatch.hook.InstallPackageHelperHook
 import com.panl.installer.corepatch.hook.KeySetManagerServiceHook
 import com.panl.installer.corepatch.hook.MessageDigestHook
-import com.panl.installer.corepatch.hook.NtConfigListServiceImplHook
 import com.panl.installer.corepatch.hook.PackageManagerServiceHook
+import com.panl.installer.corepatch.hook.PackageManagerServiceImplHook
 import com.panl.installer.corepatch.hook.PackageManagerServiceUtilsHook
+import com.panl.installer.corepatch.hook.PersistentAppUpdateHook
 import com.panl.installer.corepatch.hook.ReconcilePackageUtilsHook
 import com.panl.installer.corepatch.hook.ScanPackageUtilsHook
 import com.panl.installer.corepatch.hook.SharedUserSettingHook
@@ -36,7 +37,6 @@ class CorePatchModule : XposedModule() {
         XposedHelper.setHostClassLoader(param.classLoader)
 
         printAllConfig()
-        publishStateToGlobal()
 
         val hooks = listOf(
             ApkSignatureVerifierHook,
@@ -46,8 +46,9 @@ class CorePatchModule : XposedModule() {
             InstallPackageHelperHook,
             KeySetManagerServiceHook,
             MessageDigestHook,
-            NtConfigListServiceImplHook,
             PackageManagerServiceHook,
+            PackageManagerServiceImplHook,
+            PersistentAppUpdateHook,
             PackageManagerServiceUtilsHook,
             ReconcilePackageUtilsHook,
             ScanPackageUtilsHook,
@@ -58,6 +59,7 @@ class CorePatchModule : XposedModule() {
             VerifyingSessionHook,
         )
         hooks.forEach { it.init() }
+        publishStateToGlobal()
 
         // 远程 prefs 在应用侧只能读到自己写过的值（读回来全是默认 false），
         // 所以由模块把真实状态发布到 Settings.Global，应用读那里来显示开关。
@@ -79,12 +81,12 @@ class CorePatchModule : XposedModule() {
                     val at = Class.forName("android.app.ActivityThread")
                     val current = at.getMethod("currentActivityThread").invoke(null)
                     val ctx = at.getMethod("getSystemContext").invoke(current) as android.content.Context
-                    android.provider.Settings.Global.putString(
+                    check(android.provider.Settings.Global.putString(
                         ctx.contentResolver,
                         com.panl.installer.corepatch.Config.GLOBAL_STATE_KEY,
                         com.panl.installer.corepatch.Config.snapshot()
-                    )
-                    XposedHelper.log("published state: ${com.panl.installer.corepatch.Config.snapshot()}")
+                    )) { "Settings.Global rejected configuration snapshot" }
+                    XposedHelper.log("published configuration snapshot (not hook health)")
                 }.isSuccess
                 if (ok) return@Thread
                 runCatching { Thread.sleep(1000) }

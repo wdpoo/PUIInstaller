@@ -99,27 +99,25 @@ private fun CorePatchScreen(onClose: () -> Unit) {
                 Spacer(Modifier.height(14.dp))
             }
 
-            // 状态：模块有没有真正接上系统框架
+            // 配置与运行证据分开：服务连接、作用域选中不证明 Hook 成功。
             item {
                 PuiGroup(title = null) {
                     PuiListRow(
-                        icon = if (CorePatchPrefs.activeInSystem) null else PuiIcon.Warning,
-                        iconPainter = if (CorePatchPrefs.activeInSystem) {
-                            androidx.compose.ui.res.painterResource(com.panl.installer.R.drawable.ic_security_safe)
-                        } else {
-                            null
+                        icon = PuiIcon.Warning,
+                        title = when {
+                            CorePatchPrefs.systemScopeConfigured -> tr("系统框架作用域已配置", "System Framework scope configured")
+                            CorePatchPrefs.connected -> tr("服务已连接，未配置系统框架", "Service connected; System Framework not selected")
+                            else -> tr("未连接 LSPosed 服务", "LSPosed service not connected")
                         },
-                        title = if (CorePatchPrefs.activeInSystem) {
-                            tr("已接入系统框架", "Active in system framework")
-                        } else {
-                            tr("未激活", "Not active")
-                        },
-                        subtitle = if (CorePatchPrefs.activeInSystem) {
-                            tr("开关改动立即生效，下次安装就按新配置走", "Changes apply to the next install, no reboot needed")
+                        subtitle = if (CorePatchPrefs.systemScopeConfigured) {
+                            tr(
+                                "运行状态未验证。请在重启后的模块日志中确认方法注册与实际调用；开关显示的是配置值，不代表安装已放行。",
+                                "Runtime unverified. Check registration and invocation logs after reboot; toggle values are configuration, not proof of an allowed install."
+                            )
                         } else {
                             tr(
-                                "在 LSPosed 里启用「安装器」，作用域勾选「系统框架」，重启后生效",
-                                "Enable Installer in LSPosed, tick the System Framework scope, then reboot"
+                                "在 LSPosed 里启用「安装器」，作用域勾选「系统框架」，然后重启；仍需核对 Hook 日志。",
+                                "Enable Installer in LSPosed, select System Framework and reboot; verify the hook logs afterwards."
                             )
                         },
                         showDivider = false
@@ -153,7 +151,7 @@ private fun CorePatchScreen(onClose: () -> Unit) {
                     CorePatchSwitch(
                         key = Config.BYPASS_SHARED_USER,
                         title = tr("忽略 sharedUserId", "Ignore sharedUserId"),
-                        subtitle = tr("共享用户不一致也允许安装", "Allow mismatched shared users")
+                        subtitle = tr("需同时打开「跳过 digest 校验」；配置同步后下次安装读取，检查结束恢复系统原值，不允许任意更改已安装应用 UID", "Requires Skip digest check; read on the next install after sync and restored afterwards. Does not allow arbitrary installed UID changes.")
                     )
                     CorePatchSwitch(
                         key = Config.BYPASS_DIGEST,
@@ -173,12 +171,39 @@ private fun CorePatchScreen(onClose: () -> Unit) {
                     CorePatchSwitch(
                         key = Config.DISABLE_VERIFICATION_AGENT,
                         title = tr("关闭校验代理", "Disable verification agent"),
-                        subtitle = tr("安装时不跑校验代理", "Skip the install verification agent")
+                        subtitle = tr("安装时不跑校验代理", "Skip the install verification agent"),
+                        showDivider = false
+                    )
+                }
+            }
+
+            // HyperCeiler 的 MIUI / HyperOS 包管理扩展，单独归类，避免和通用 AOSP 选项混淆。
+            item {
+                Spacer(Modifier.height(18.dp))
+                PuiGroup(title = tr("MIUI / HyperOS 专属", "MIUI / HyperOS only")) {
+                    CorePatchSwitch(
+                        key = Config.MIUI_BYPASS_ISOLATION_VIOLATION,
+                        title = tr("绕过系统应用安装拦截", "Bypass system-app install block"),
+                        subtitle = tr(
+                            "移植 HyperCeiler 的 verifyIsolationViolation 处理",
+                            "Port HyperCeiler's verifyIsolationViolation handling"
+                        )
                     )
                     CorePatchSwitch(
-                        key = Config.BYPASS_BLOCK,
-                        title = tr("忽略安装拦截", "Bypass install blocks"),
-                        subtitle = tr("绕过阻止安装的判定", "Ignore install-block decisions"),
+                        key = Config.MIUI_ALLOW_UPDATE_SYSTEM_APP,
+                        title = tr("允许更新系统应用", "Allow system-app updates"),
+                        subtitle = tr(
+                            "移植 HyperCeiler 的 canBeUpdate 处理",
+                            "Port HyperCeiler's canBeUpdate handling"
+                        )
+                    )
+                    CorePatchSwitch(
+                        key = Config.MIUI_ALLOW_UPDATE_PERSISTENT_APP,
+                        title = tr("允许更新持久应用", "Allow persistent-app updates"),
+                        subtitle = tr(
+                            "仅安装检查期间临时忽略 persistent 标记（如系统界面），不改变运行时属性",
+                            "Ignore persistence only during install checks; runtime flags remain unchanged"
+                        ),
                         showDivider = false
                     )
                 }
